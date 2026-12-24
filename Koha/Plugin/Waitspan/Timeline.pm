@@ -80,17 +80,51 @@ sub loans_of {
     return $self->{loans_of}{$itemnumber} // [];
 }
 
+=head2 situation( $hold, $day )
+
+What C<Estimator-E<gt>estimate> needs to know about a hold on C<$day>:
+C<< { day, copies, ahead, itemtype, item } >>, or undef when no copy can be
+lent. With copies of several item types only the most common one counts,
+because the steps are learnt per item type.
+
+=cut
+
+sub situation {
+    my ($self, $hold, $day) = @_;
+    my $item = $hold->{item_level} ? $hold->{item} : undef;
+    my %copies;
+    push @{$copies{$self->{item}{$_->{item}}{itemtype} // q{}}}, $_ for @{$self->copies_on($hold->{biblio}, $day)};
+    my ($itemtype)
+        = defined $item
+        ? grep { exists $copies{$_} } $self->{item}{$item}
+            ? $self->{item}{$item}{itemtype} // q{}
+            : ()
+        : sort { @{$copies{$b}} <=> @{$copies{$a}} || $a cmp $b } keys %copies;
+    return if !defined $itemtype;
+    return {
+        day      => $day,
+        copies   => $copies{$itemtype},
+        ahead    => $self->ahead_of($hold, $day),
+        itemtype => $itemtype,
+        item     => $item,
+    };
+}
+
 =head2 ahead_of( $hold, $day )
 
-Holds of the same title placed earlier and still queueing on C<$day>. A hold
-that left the queue on that very day counts as gone.
+Holds of the same title that are served earlier and still queue on C<$day>, in
+the order of the queue. A hold that left the queue on that very day counts as
+gone. Koha keeps the C<priority> of current holds only: with C<now> set in
+C<$hold> the queue is taken as it stands, otherwise older holds go first.
 
 =cut
 
 sub ahead_of {
     my ($self, $hold, $day) = @_;
-    return [grep { $_->{id} < $hold->{id} && !$_->{suspended} && _queueing($_, $day) }
-            @{$self->{holds_of}{$hold->{biblio}} // []}];
+    my $order    = $hold->{now} ? 'priority' : 'id';
+    my @queueing = grep { !$_->{suspended} && _queueing($_, $day) } @{$self->{holds_of}{$hold->{biblio}} // []};
+    return [sort { $a->{$order} <=> $b->{$order} }
+        grep { defined $_->{$order} && (!defined $hold->{$order} || $_->{$order} < $hold->{$order}) } @queueing];
 }
 
 =head2 first_demand( $biblio, $from, $to )

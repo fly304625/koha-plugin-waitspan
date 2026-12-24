@@ -1,18 +1,22 @@
-package Backtest;
+package Koha::Plugin::Waitspan::Backtest;
 
 # SPDX-License-Identifier: GPL-3.0-or-later
 
 use Modern::Perl;
 
-use Koha::Plugin::Waitspan::Calibration;
 use Koha::Plugin::Waitspan::Estimator;
 use Koha::Plugin::Waitspan::Model;
 
-use constant {RELEARN_DAYS => 7, MONTH => 30, OLDEST => 545, NEWEST => 180,};
+use constant {RELEARN_DAYS => 7, OLDEST => 545, NEWEST => 180,};
 
 =head1 NAME
 
-Backtest - estimates past holds as if it were the day they were placed
+Koha::Plugin::Waitspan::Backtest - estimates past holds as if it were the day they were placed
+
+=head1 DESCRIPTION
+
+The honesty check: what would the estimate have been, and what happened then?
+The nightly run learns from it how far to widen the ranges.
 
 =head1 METHODS
 
@@ -37,19 +41,10 @@ placed, and adds what really happened up to C<$last_day>:
 
 sub check {
     my ($self, $hold, $last_day) = @_;
-    my $timeline = $self->{timeline};
-    my $day      = $hold->{placed};
-    my $copies   = $timeline->copies_on($hold->{biblio}, $day);
-    my $ahead    = $timeline->ahead_of($hold, $day);
-    my ($known)  = grep {defined} map { $timeline->item($_->{item}) } @{$copies};
-
-    my $range = $known && $self->_estimator($day)->estimate({
-        day      => $day,
-        copies   => $copies,
-        ahead    => $ahead,
-        itemtype => $known->{itemtype},
-        item     => $hold->{item_level} ? $hold->{item} : undef,
-    });
+    my $timeline  = $self->{timeline};
+    my $day       = $hold->{placed};
+    my $situation = $timeline->situation($hold, $day);
+    my $range     = $situation && $self->_estimator($day)->estimate({%{$situation}, seed => $hold->{id}});
     my $outcome
         = defined $hold->{waiting}   ? 'waited'
         : defined $hold->{cancelled} ? 'cancelled'
@@ -57,10 +52,10 @@ sub check {
         :                              'open';
     return {
         id       => $hold->{id},
-        ahead    => scalar @{$ahead},
-        copies   => scalar @{$copies},
-        idle     => $range ? $range->{idle}     : 0,
-        itemtype => $known ? $known->{itemtype} : undef,
+        ahead    => $situation ? scalar @{$situation->{ahead}}  : 0,
+        copies   => $situation ? scalar @{$situation->{copies}} : 0,
+        itemtype => $situation ? $situation->{itemtype}         : undef,
+        idle     => $range     ? $range->{idle}                 : 0,
         range    => $range || undef,
         outcome  => $outcome,
         placed   => $day,
@@ -68,27 +63,14 @@ sub check {
     };
 }
 
-=head2 calibrate( \@checks, $from )
+=head2 cases( \@checks, $day )
 
-Widens the range of every check placed on or after C<$from> with what was
-known by then: holds placed 6 to 18 months earlier, whose waits were mostly
-over. Returns those checks.
+What was known of those checks on C<$day>, for C<Calibration-E<gt>learn>: only holds
+placed 6 to 18 months earlier, whose waits were mostly over.
 
 =cut
 
-sub calibrate {
-    my ($checks, $from) = @_;
-    my (%calibration, @calibrated);
-    for my $check (grep { $_->{placed} >= $from } @{$checks}) {
-        my $day = $check->{placed} - ($check->{placed} - $from) % MONTH;
-        $calibration{$day} //= Koha::Plugin::Waitspan::Calibration->learn(_cases($checks, $day));
-        push @calibrated, {%{$check}, range => $check->{range} && $calibration{$day}->widen($check)};
-    }
-    return @calibrated;
-}
-
-# Past checks as they looked on $day.
-sub _cases {
+sub cases {
     my ($checks, $day) = @_;
     my @cases;
     for my $check (@{$checks}) {

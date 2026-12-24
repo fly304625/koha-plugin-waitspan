@@ -1,10 +1,28 @@
-# Waitspan: calculation prototype
+# Waitspan
 
-Estimates how long a patron will wait for a hold in Koha, as a range. This is
-a prototype of the calculation only. It has no user interface, cannot be
-installed as a plugin yet, and has been tried on invented data only.
+A Koha plugin that shows patrons how long they will probably wait for a hold,
+as a range such as "3-5 weeks". In development: there is no release, and it has
+been tried on invented data only.
+
+## What patrons see
+
+- **Record page:** the wait for a hold placed now, under the link for placing it.
+- **Placing a hold:** the same for each title. The line disappears when the
+  patron picks one particular copy, an item type, an item group or a later start.
+- **Their own holds:** the rest of the wait, counted from today.
+
+The texts are in English, Swedish and Ukrainian. They follow the language of
+the catalogue page; other languages get English.
+
+Where there is nothing honest to say, nothing is shown: too little history, no
+copy that can be lent, a suspended hold, or a nightly run that has not worked
+for 30 days.
 
 ## How it works
+
+Every night Koha's `plugins_nightly.pl` calls the plugin, which learns from the
+library's own history. A page then asks the plugin's API, which joins what was
+learnt with the queue and the copies as they are at that moment.
 
 1. `History` reads loans, holds and copies. It never selects patron or staff numbers.
 2. `Timeline` rebuilds the queue and the state of each copy on any day.
@@ -13,22 +31,46 @@ installed as a plugin yet, and has been tried on invented data only.
    and fetching a free copy.
 4. `Estimator` plays the queue forward many times with those durations. The
    range runs from the 10th to the 90th percentile.
-5. `Calibration` compares earlier ranges with what then happened and widens
-   the new ones accordingly.
+5. `Backtest` estimates past holds as if it were the day they were placed, and
+   `Calibration` widens the new ranges by the errors found.
+6. `Storage` keeps the result in the plugin's own tables, and `Forecast`
+   answers the page.
 
 With fewer than 30 past cases for a step there is no estimate. Only `History`
-knows Koha's tables; the other modules work with plain day numbers.
+knows Koha's circulation tables; steps 2 to 5 work with plain day numbers.
 
-## Trying it in koha-testing-docker
+## Privacy
 
-The generator writes to the database and refuses to run on one with more than
-200 real patrons.
+- The plugin's tables hold counts per item type ("a loan of 23 days: 14 times")
+  and no patrons, staff, titles, copies or dates of single events.
+- The list of own holds is answered only to the person logged in.
+- The API gives whole weeks and never the length of the queue. Still, a long
+  range lets patrons guess that a queue is long, even where
+  `OPACShowHoldQueueDetails` hides it.
+- Visitors who are not logged in get an answer only where `RESTPublicAPI` and
+  `RESTPublicAnonymousRequests` are on.
+- No requests to other servers, and nothing is written to Koha's own tables.
+
+## Development
+
+Needs Node.js 22 or later and koha-testing-docker with this directory among its
+plugins.
+
+    cd frontend && npm ci && npm run lint && npm test && npm run build
+
+Inside the container:
+
+    dev/check.sh          # perltidy, perlcritic, unit tests
+    cd /kohadevbox/koha && perl misc/devel/install_plugins.pl
+    prove -I<this directory> <this directory>/t/db_dependent
+    perl misc/cronjobs/plugins_nightly.pl
+
+The generator writes an invented history to the database and refuses to run on
+one with more than 200 real patrons.
 
     perl dev/generate_history.pl --test-database --seed 2
-    dev/backtest.sh
-    dev/scenarios.sh      # all scenarios, about 5 minutes, reports in results/
-    dev/check.sh          # perltidy, perlcritic, unit tests
-    cd /kohadevbox/koha && prove -I<this directory> <this directory>/t/db_dependent
+    dev/backtest.sh       # how often was the real wait inside the range?
+    dev/scenarios.sh      # all scenarios, reports in results/
 
 ## Known limits
 
@@ -38,5 +80,7 @@ The generator writes to the database and refuses to run on one with more than
 - Koha does not record when a past hold was suspended.
 - Holds checked out without passing the hold shelf have no `waitingdate` and
   are left out of the check.
-- Closed days, item types mixed on one title, hold groups and
-  `decreaseLoanHighHolds` are not modelled.
+- With several item types on one title only the most common one counts.
+- Circulation rules, closed days, hold groups and `decreaseLoanHighHolds` are
+  not modelled.
+- There is no settings page yet.

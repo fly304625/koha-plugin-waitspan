@@ -48,11 +48,25 @@ sub learn {
             high => max(1, _quantile(1 - TAIL, $ratios{$group}{high})),
         };
     }
-    my $self = {factors => \%factors};
-    $self->{widest} = {low => min(map { $_->{low} } values %factors), high => max(map { $_->{high} } values %factors),}
-        if %factors;
+    return $class->new(\%factors);
+}
+
+=head2 new( \%factors ), factors
+
+The factors by queue length, C<{ group =E<gt> { low, high } }>, to keep and to use again.
+
+=cut
+
+sub new {
+    my ($class, $factors) = @_;
+    my $self = {factors => $factors};
+    $self->{widest}
+        = {low => min(map { $_->{low} } values %{$factors}), high => max(map { $_->{high} } values %{$factors}),}
+        if %{$factors};
     return bless $self, $class;
 }
+
+sub factors { return shift->{factors} }
 
 =head2 widen( $case )
 

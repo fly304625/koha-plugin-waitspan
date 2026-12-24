@@ -109,4 +109,45 @@ subtest 'calibration' => sub {
     is($learn->(5, 1)->widen($case),       undef, 'undecided waits prove nothing');
 };
 
+subtest 'the queue as it stands now' => sub {
+    my @queue
+        = map { {id => $_->[0], biblio => 100, placed => 90, suspended => $_->[2], priority => $_->[1]} } [901, 3, 0],
+        [902, 1, 0], [903, 2, 1], [904, 4, 0];
+    my $timeline = library(@new, holds => \@queue);
+    my $ids      = sub {
+        return [map { $_->{id} } @{$timeline->ahead_of($_[0], 100)}];
+    };
+    is_deeply($ids->({biblio => 100, now => 1}), [902, 901, 904], 'a new hold goes last, suspended ones do not count');
+    is_deeply($ids->({%{$queue[0]}, now => 1}),  [902],           'an older hold moved up by staff is ahead');
+    is_deeply($ids->($queue[1]),                 [901],           'on a past day the older hold goes first');
+};
+
+subtest 'copies of several item types' => sub {
+    my $timeline = library(
+        items => [
+            map { {item => $_->[0], biblio => 100, itemtype => $_->[1], since => 0} } [100, 'BK'],
+            [101, 'BK'],
+            [102, 'REF']
+        ]
+    );
+    my $situation = $timeline->situation({biblio => 100, now => 1}, 100);
+    is($situation->{itemtype}, 'BK', 'the most common type counts');
+    is_deeply([map { $_->{item} } @{$situation->{copies}}], [100, 101], 'and only its copies');
+    my $one = $timeline->situation({biblio => 100, item_level => 1, item => 102, now => 1}, 100);
+    is($one->{itemtype}, 'REF', 'a hold on one copy follows that copy');
+    is($timeline->situation({biblio => 100, item_level => 1, item => 777, now => 1}, 100), undef,
+        'a copy that is gone');
+    is($timeline->situation({biblio => 555, now => 1}, 100), undef, 'a title without copies');
+};
+
+subtest 'the same question gets the same answer' => sub {
+    my @varied = map { {item => $_, out => 60, in => 61 + $_} } 1 .. 30;
+    my @asked
+        = map { {id => 700 + $_, biblio => $_, placed => 60, closed => 99, cancelled => 99, suspended => 0} } 1 .. 30;
+    my $timeline = library(@new, loans => [@varied, {item => 100, out => 98}], holds => \@asked);
+    my $first    = estimate($timeline, 100);
+    cmp_ok($first->{low}, '<', $first->{high}, 'a real range');
+    is_deeply(estimate($timeline, 100), $first, 'twice the same');
+};
+
 done_testing;

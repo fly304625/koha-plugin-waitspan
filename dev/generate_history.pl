@@ -96,6 +96,11 @@ sub write_all {
         [qw(biblioitemnumber biblionumber itemtype)],
         [map { [$first{record} + $_, $first{title} + $_, $titles[$_]{itemtype}] } 0 .. $#titles]
     );
+    insert(
+        'biblio_metadata',
+        [qw(biblionumber format schema metadata)],
+        [map { [$first{title} + $_, 'marcxml', 'MARC21', marcxml($first{title} + $_, MARK . " $_")] } 0 .. $#titles]
+    );
     my @items;
 
     for my $item (@{$data->{item}}) {
@@ -119,6 +124,19 @@ sub write_all {
     write_loans($data, \%first);
     write_holds($data, \%first);
     return;
+}
+
+# Just enough for the record page of the catalogue.
+sub marcxml {
+    my ($number, $title) = @_;
+    return <<"XML";
+<?xml version="1.0" encoding="UTF-8"?>
+<record xmlns="http://www.loc.gov/MARC21/slim">
+  <leader>00000nam a2200000 a 4500</leader>
+  <datafield tag="245" ind1="0" ind2="0"><subfield code="a">$title</subfield></datafield>
+  <datafield tag="999" ind1=" " ind2=" "><subfield code="c">$number</subfield><subfield code="d">$number</subfield></datafield>
+</record>
+XML
 }
 
 sub write_loans {

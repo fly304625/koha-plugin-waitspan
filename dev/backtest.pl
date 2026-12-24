@@ -8,25 +8,27 @@
 use Modern::Perl;
 
 use FindBin qw($Bin);
-use lib "$Bin/lib", "$Bin/..";
+use lib "$Bin/..";
 
 use Getopt::Long qw(GetOptions);
 use JSON::PP;
 use List::Util qw(max min sum0);
 use C4::Context;
-use Backtest;
+use Koha::Plugin::Waitspan::Backtest;
+use Koha::Plugin::Waitspan::Calibration;
 use Koha::Plugin::Waitspan::Estimator;
 use Koha::Plugin::Waitspan::History;
 use Koha::Plugin::Waitspan::Timeline;
 
 use constant {
+    MONTH  => 30,
     K      => 5,                                                           # smaller groups are not printed
     PERIOD => {BK => 28, MU => 7},                                         # loan rules of the synthetic library
     GROUPS => [[0, 0], [1, 2], [3, 5], [6, 10], [11, 20], [21, 10_000]],
 };
 
-my %option = (from => 545, to => 180, runs => 400, window => 365, share => '0/1', seed => 1, history => 0);
-GetOptions(\%option, 'from=i', 'to=i', 'runs=i', 'window=i', 'share=s', 'seed=i', 'history=i', 'json', 'merge')
+my %option = (from => 545, to => 180, runs => 400, window => 365, share => '0/1', history => 0);
+GetOptions(\%option, 'from=i', 'to=i', 'runs=i', 'window=i', 'share=s', 'history=i', 'json', 'merge')
     or die "Unknown option\n";
 
 my @found = $option{merge} ? map { @{decode_json($_)} } <> : run();
@@ -38,7 +40,7 @@ else {
     say "BEFORE CALIBRATION\n";
     report(grep { $_->{placed} >= $start } @found);
     say "\nAFTER CALIBRATION\n";
-    report(Backtest::calibrate(\@found, $start));
+    report(calibrate(\@found, $start));
 }
 
 sub run {
@@ -51,13 +53,26 @@ sub run {
         @{$holds} = grep { !defined $_->{closed} || $_->{closed} >= $oldest } @{$holds};
     }
     my $timeline = Koha::Plugin::Waitspan::Timeline->new({loans => $loans, holds => $holds, items => $history->items});
-    my $backtest = Backtest->new({timeline => $timeline, runs => $option{runs}, window => $option{window}});
+    my $backtest = Koha::Plugin::Waitspan::Backtest->new(
+        {timeline => $timeline, runs => $option{runs}, window => $option{window}});
     my ($part, $parts) = split m{/}, $option{share};
-    srand $option{seed} + $part;
     return map { $backtest->check($_, $today) } grep {
         $_->{placed} >= $today - 2 * $option{from}    # the older half only feeds the calibration
             && $_->{placed} < $today - $option{to} && $_->{id} % $parts == $part
     } @{$timeline->holds};
+}
+
+# Widens the range of every check placed on or after $from with what was known by then.
+sub calibrate {
+    my ($checks, $from) = @_;
+    my (%calibration, @calibrated);
+    for my $check (grep { $_->{placed} >= $from } @{$checks}) {
+        my $day = $check->{placed} - ($check->{placed} - $from) % MONTH;
+        $calibration{$day}
+            //= Koha::Plugin::Waitspan::Calibration->learn(Koha::Plugin::Waitspan::Backtest::cases($checks, $day));
+        push @calibrated, {%{$check}, range => $check->{range} && $calibration{$day}->widen($check)};
+    }
+    return @calibrated;
 }
 
 sub report {

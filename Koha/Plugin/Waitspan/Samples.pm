@@ -19,14 +19,14 @@ hold was waiting for the title). Knows nothing about Koha.
 
 =head2 new( \@records )
 
-Each record is C<{ days =E<gt> $n, onset =E<gt> $m, ended_early =E<gt> $bool }>;
-only C<days> is required.
+Each record is C<{ days =E<gt> $n, onset =E<gt> $m, ended_early =E<gt> $bool, cases =E<gt> $c }>;
+only C<days> is required. C<cases> says how often this very duration was seen.
 
 =cut
 
 sub new {
     my ($class, $records) = @_;
-    return bless {records => $records // [], by_age => {}}, $class;
+    return bless {records => [map { ($_) x ($_->{cases} // 1) } @{$records // []}], by_age => {}}, $class;
 }
 
 =head2 count
@@ -38,16 +38,16 @@ sub count {
     return scalar @{$self->{records}};
 }
 
-=head2 draw
+=head2 draw( $at )
 
-One random record, or undef when the bag is empty.
+The record at C<$at>, a random number from 0 up to 1, or undef when the bag is
+empty.
 
 =cut
 
 sub draw {
-    my ($self) = @_;
-    my $records = $self->{records};
-    return @{$records} ? $records->[rand @{$records}] : undef;
+    my ($self, $at) = @_;
+    return _pick($self->{records}, $at);
 }
 
 =head2 candidates( $age )
@@ -62,17 +62,21 @@ sub candidates {
     return $self->{by_age}{$age} //= [grep { $_->{days} > $age && ($_->{onset} // 0) <= $age } @{$self->{records}}];
 }
 
-=head2 draw_remaining( $age )
+=head2 draw_remaining( $age, $at )
 
-One random record out of C<candidates( $age )>, or undef when nothing in the
-past ever lasted this long.
+The same out of C<candidates( $age )>, or undef when nothing in the past ever
+lasted this long.
 
 =cut
 
 sub draw_remaining {
-    my ($self, $age) = @_;
-    my $candidates = $self->candidates($age);
-    return @{$candidates} ? $candidates->[rand @{$candidates}] : undef;
+    my ($self, $age, $at) = @_;
+    return _pick($self->candidates($age), $at);
+}
+
+sub _pick {
+    my ($records, $at) = @_;
+    return @{$records} ? $records->[$at * @{$records}] : undef;
 }
 
 1;

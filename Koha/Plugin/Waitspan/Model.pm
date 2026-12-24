@@ -29,23 +29,55 @@ against what happened next.
 
 =head1 METHODS
 
+=head2 new( { records_of, cancel_rate, min_samples } )
+
+C<records_of-E<gt>( $step, $itemtype )> returns the cases known for a step.
+
+=cut
+
+sub new {
+    my ($class, $params) = @_;
+    return bless {
+        records_of  => $params->{records_of},
+        cancel_rate => $params->{cancel_rate} // 0,
+        min_samples => $params->{min_samples} // MIN_SAMPLES,
+        samples     => {},
+    }, $class;
+}
+
 =head2 learn( { timeline, day, window, min_samples } )
 
 =cut
 
 sub learn {
     my ($class, $params) = @_;
-    my $self = bless {
-        timeline    => $params->{timeline},
-        until       => $params->{day},
-        from        => $params->{day} - ($params->{window} // WINDOW_DAYS),
-        min_samples => $params->{min_samples} // MIN_SAMPLES,
-        records     => {},
-        samples     => {},
-    }, $class;
-    $self->_learn_steps;
-    $self->_learn_cancel_rate;
+    my %span    = (from => $params->{day} - ($params->{window} // WINDOW_DAYS), until => $params->{day});
+    my $records = _steps($params->{timeline}, \%span);
+    my $self    = $class->new({
+        records_of  => sub { my ($step, $itemtype) = @_; return $records->{$itemtype}{$step} },
+        cancel_rate => _cancel_rate($params->{timeline}, \%span),
+        min_samples => $params->{min_samples},
+    });
+    $self->{records} = $records;
     return $self;
+}
+
+=head2 records
+
+Everything learnt, C<{ itemtype =E<gt> { step =E<gt> [ records ] } }>. Steps with
+fewer than C<min_samples> cases are left out.
+
+=cut
+
+sub records {
+    my ($self) = @_;
+    my %enough;
+    for my $itemtype (keys %{$self->{records}}) {
+        my $steps = $self->{records}{$itemtype};
+        my @known = grep { @{$steps->{$_}} >= $self->{min_samples} } keys %{$steps};
+        $enough{$itemtype} = {map { $_ => $steps->{$_} } @known} if @known;
+    }
+    return \%enough;
 }
 
 =head2 samples( $step, $itemtype )
@@ -57,8 +89,9 @@ than C<min_samples> cases are known. "Not enough data" is an answer.
 
 sub samples {
     my ($self, $step, $itemtype) = @_;
-    my $samples = $self->{samples}{$step}{$itemtype // q{}}
-        //= Koha::Plugin::Waitspan::Samples->new($self->{records}{$step}{$itemtype // q{}});
+    $itemtype //= q{};
+    my $samples = $self->{samples}{$itemtype}{$step}
+        //= Koha::Plugin::Waitspan::Samples->new($self->{records_of}->($step, $itemtype));
     return $samples->count >= $self->{min_samples} ? $samples : undef;
 }
 
@@ -70,30 +103,28 @@ Share of queueing holds that are cancelled per day.
 
 sub cancel_rate { return shift->{cancel_rate} }
 
-sub _in_window {
-    my ($self, $day) = @_;
-    return defined $day && $day >= $self->{from} && $day < $self->{until};
+sub _within {
+    my ($span, $day) = @_;
+    return defined $day && $day >= $span->{from} && $day < $span->{until};
 }
 
-sub _learn_steps {
-    my ($self) = @_;
-    for my $event (@{$self->{timeline}->finished_steps}) {
-        next if !$self->_in_window($event->{day});
-        push @{$self->{records}{$event->{step}}{$event->{itemtype} // q{}}}, $event;
-    }
-    return;
+sub _steps {
+    my ($timeline, $span) = @_;
+    my %records;
+    push @{$records{$_->{itemtype} // q{}}{$_->{step}}}, $_
+        for grep { _within($span, $_->{day}) } @{$timeline->finished_steps};
+    return \%records;
 }
 
-sub _learn_cancel_rate {
-    my ($self) = @_;
+sub _cancel_rate {
+    my ($timeline,  $span)       = @_;
     my ($cancelled, $queue_days) = (0, 0);
-    for my $hold (@{$self->{timeline}->holds}) {
-        my $end = min($hold->{left_queue} // $self->{until}, $self->{until});
-        $queue_days += max(0, $end - max($hold->{placed}, $self->{from}));
-        $cancelled++ if !defined $hold->{waiting} && $self->_in_window($hold->{cancelled});
+    for my $hold (@{$timeline->holds}) {
+        my $end = min($hold->{left_queue} // $span->{until}, $span->{until});
+        $queue_days += max(0, $end - max($hold->{placed}, $span->{from}));
+        $cancelled++ if !defined $hold->{waiting} && _within($span, $hold->{cancelled});
     }
-    $self->{cancel_rate} = $queue_days ? $cancelled / $queue_days : 0;
-    return;
+    return $queue_days ? $cancelled / $queue_days : 0;
 }
 
 1;

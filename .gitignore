@@ -1,0 +1,10 @@
+# Dependencies and build output
+node_modules/
+frontend/coverage/
+*.kpz
+Koha/Plugin/Waitspan/assets/
+Koha/Plugin/Waitspan/bundle.json
+Koha/Plugin/Waitspan/staticapi.json
+# Perl tooling
+*.tdy
+*.bak

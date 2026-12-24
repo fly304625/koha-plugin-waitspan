@@ -1,0 +1,231 @@
+{
+  "/holds": {
+    "get": {
+      "x-mojo-to": "Waitspan::Controller#holds",
+      "operationId": "waitspanHolds",
+      "summary": "The rest of the wait for each hold of the person logged in",
+      "tags": [
+        "waitspan"
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "parameters": [],
+      "responses": {
+        "200": {
+          "description": "Waiting times, only where an estimate is possible",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "hold_id",
+                "weeks"
+              ],
+              "properties": {
+                "hold_id": {
+                  "type": "integer"
+                },
+                "weeks": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "low",
+                    "high"
+                  ],
+                  "properties": {
+                    "low": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "high": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Bad request",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string",
+                "description": "An explanation for the error"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Authentication required",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string",
+                "description": "An explanation for the error"
+              }
+            }
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string",
+                "description": "An explanation for the error"
+              }
+            }
+          }
+        },
+        "503": {
+          "description": "Under maintenance",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string",
+                "description": "An explanation for the error"
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "/titles": {
+    "get": {
+      "x-mojo-to": "Waitspan::Controller#titles",
+      "operationId": "waitspanTitles",
+      "summary": "The wait for a hold placed now",
+      "tags": [
+        "waitspan"
+      ],
+      "produces": [
+        "application/json"
+      ],
+      "parameters": [
+        {
+          "name": "biblio_id",
+          "in": "query",
+          "required": true,
+          "type": "array",
+          "collectionFormat": "csv",
+          "minItems": 1,
+          "maxItems": 20,
+          "uniqueItems": true,
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          }
+        }
+      ],
+      "responses": {
+        "200": {
+          "description": "Waiting times, only where an estimate is possible",
+          "schema": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "additionalProperties": false,
+              "required": [
+                "biblio_id",
+                "weeks"
+              ],
+              "properties": {
+                "biblio_id": {
+                  "type": "integer"
+                },
+                "weeks": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "required": [
+                    "low",
+                    "high"
+                  ],
+                  "properties": {
+                    "low": {
+                      "type": "integer",
+                      "minimum": 0
+                    },
+                    "high": {
+                      "type": "integer",
+                      "minimum": 1
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "400": {
+          "description": "Bad request",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string",
+                "description": "An explanation for the error"
+              }
+            }
+          }
+        },
+        "401": {
+          "description": "Authentication required",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string",
+                "description": "An explanation for the error"
+              }
+            }
+          }
+        },
+        "403": {
+          "description": "The public API is switched off",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string",
+                "description": "An explanation for the error"
+              }
+            }
+          }
+        },
+        "500": {
+          "description": "Internal server error",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string",
+                "description": "An explanation for the error"
+              }
+            }
+          }
+        },
+        "503": {
+          "description": "Under maintenance",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "error": {
+                "type": "string",
+                "description": "An explanation for the error"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
