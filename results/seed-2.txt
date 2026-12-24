@@ -1,0 +1,38 @@
+Seed 2: 1000 titles, 1585 copies, 29286 loans, 21280 holds
+BEFORE CALIBRATION
+
+Holds checked: 5569, with an estimate: 5531 (99.3%)
+What happened to them: cancelled 434, unknown 108, waited 4989
+
+Holds that reached the hold shelf
+  holds ahead         n  inside(days)  inside(weeks)  sooner  later  width(weeks)  real median  | rule of thumb: median error  ours
+  all                4989         74.9%          87.3%    6.4%   6.3%           2.9            6  |                          5     2
+  copy free          2322         78.6%          91.8%    0.0%   8.2%           1.0            4  |                          4     1
+  0                   811         83.6%          93.3%    1.4%   5.3%           3.9           10  |                          7     4
+  1-2                1023         67.6%          83.9%   11.3%   4.8%           4.0           10  |                          9     4
+  3-5                 314         76.8%          85.0%    8.6%   6.4%           5.1           30  |                          9     6
+  6-10                208         78.8%          83.7%   13.0%   3.4%           6.7           44  |                         11     6
+  11-20               100         60.0%          74.0%   21.0%   5.0%           7.5           94  |                         36    11
+  21+                 211         35.5%          45.0%   55.0%   0.0%           5.1          131  |                         68    17
+  wait over 8 weeks   507         52.7%          58.8%   30.0%  11.2%           7.4          101  |                         50    18
+
+Counting the 24 cancelled or open holds that had outwaited their range as misses: 86.9% inside
+
+AFTER CALIBRATION
+
+Holds checked: 5569, with an estimate: 5531 (99.3%)
+What happened to them: cancelled 434, unknown 108, waited 4989
+
+Holds that reached the hold shelf
+  holds ahead         n  inside(days)  inside(weeks)  sooner  later  width(weeks)  real median  | rule of thumb: median error  ours
+  all                4989         85.4%          93.3%    2.1%   4.6%           3.6            6  |                          5     2
+  copy free          2322         88.5%          95.3%    0.0%   4.7%           1.6            4  |                          4     1
+  0                   811         83.6%          93.3%    1.4%   5.3%           3.9           10  |                          7     4
+  1-2                1023         79.7%          90.9%    4.6%   4.5%           4.7           10  |                          9     4
+  3-5                 314         82.8%          90.4%    3.2%   6.4%           5.8           30  |                          9     6
+  6-10                208         85.6%          88.9%    7.7%   3.4%           7.7           44  |                         11     6
+  11-20               100         69.0%          80.0%   15.0%   5.0%           8.2           94  |                         36    11
+  21+                 211         96.7%          98.1%    1.9%   0.0%           9.7          131  |                         68    17
+  wait over 8 weeks   507         81.1%          82.8%    5.9%  11.2%          10.0          101  |                         50    18
+
+Counting the 22 cancelled or open holds that had outwaited their range as misses: 92.9% inside
