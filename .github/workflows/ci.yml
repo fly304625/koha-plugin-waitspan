@@ -1,0 +1,131 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+#
+# Every action is pinned to a commit and the gitleaks image to a digest.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: '17 4 * * 1' # Koha changes even when the plugin does not
+
+permissions:
+  contents: read
+
+jobs:
+  perl:
+    name: Perl formatting, lint and unit tests
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Install tools
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq perltidy libperl-critic-perl libmodern-perl-perl \
+            libtest-exception-perl libdbd-sqlite3-perl libmojolicious-perl libtemplate-perl
+      - run: dev/check.sh
+      - name: Nothing had to be reformatted
+        run: git diff --exit-code
+
+  package:
+    name: Frontend checks and .kpz
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci --ignore-scripts && npm run lint && npm test && npm run build
+        working-directory: frontend
+      - run: scripts/check-no-external-urls.sh
+      - run: scripts/build-kpz.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: kpz
+          path: dist/
+          if-no-files-found: error
+
+  compliance:
+    name: Documentation, licensing, secrets
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: scripts/check-readmes.sh
+      - name: Private word list
+        env:
+          WAITSPAN_FORBIDDEN: ${{ secrets.WAITSPAN_FORBIDDEN }}
+        run: scripts/check-forbidden.sh
+      - name: Developer Certificate of Origin
+        env:
+          RANGE: ${{ github.event_name == 'pull_request' && format('{0}..{1}', github.event.pull_request.base.sha, github.event.pull_request.head.sha) || 'HEAD' }}
+        run: scripts/check-dco.sh "$RANGE"
+      - uses: fsfe/reuse-action@676e2d560c9a403aa252096d99fcab3e1132b0f5 # v6.0.0
+      # The whole history every time: the gitleaks action breaks on a repository's first push.
+      - name: gitleaks
+        run: >-
+          docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/repo" -w /repo
+          zricethezav/gitleaks:v8.24.3@sha256:e1b35e12a8c6fa8901f060459cfb6b2fc4c484d3afbe3b029733a3bbfab07055
+          git /repo --redact -v
+
+  koha:
+    name: .kpz in Koha ${{ matrix.koha }}
+    needs: [perl, package]
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        # minimum: the oldest Koha the plugin says it supports (minimum_version).
+        koha: [main, stable, oldstable, minimum]
+    env:
+      LABEL: ${{ matrix.koha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: kpz
+          path: dist
+      - name: Test the packaged plugin, not the sources
+        run: rm -r Koha && unzip -q dist/*.kpz
+      - name: Choose the Koha version
+        run: |
+          releases=$(git ls-remote --heads https://github.com/Koha-Community/Koha.git \
+            | sed -n 's|.*refs/heads/\([0-9][0-9]\.[0-9][0-9]\)\.x$|\1|p' | sort -V)
+          case "$LABEL" in
+            main) series=main ;;
+            stable) series=$(tail -n 1 <<<"$releases") ;;
+            oldstable) series=$(tail -n 2 <<<"$releases" | head -n 1) ;;
+            minimum) series=$(sed -n "s/^ *minimum_version *=> *'\([0-9]*\.[0-9]*\).*/\1/p" Koha/Plugin/Waitspan.pm) ;;
+          esac
+          [[ -n "$series" ]] || { echo "No Koha series for $LABEL" >&2; exit 1; }
+          if [[ "$series" == main ]]; then branch=main; else branch="$series.x"; fi
+          echo "Koha $LABEL: branch $branch, image $series"
+          {
+            echo "KOHA_BRANCH=$branch"
+            echo "KOHA_IMAGE=$series"
+            echo "PLUGIN=/kohadevbox/plugins/$(basename "$PWD")"
+            echo "SYNC_REPO=$(dirname "$PWD")/kohaclone"
+            echo "KTD_HOME=$(dirname "$PWD")/koha-testing-docker"
+            echo "LOCAL_USER_ID=$(id -u)"
+          } >> "$GITHUB_ENV"
+      - name: Start Koha
+        run: |
+          git clone --quiet --branch "$KOHA_BRANCH" --single-branch --depth 1 \
+            https://github.com/Koha-Community/Koha.git "$SYNC_REPO"
+          git clone --quiet --depth 1 https://gitlab.com/koha-community/koha-testing-docker.git "$KTD_HOME"
+          cp "$KTD_HOME/env/defaults.env" "$KTD_HOME/.env"
+          echo "$KTD_HOME/bin" >> "$GITHUB_PATH"
+          "$KTD_HOME/bin/ktd" --name waitspan --single-plugin "$PWD" up -d
+          "$KTD_HOME/bin/ktd" --name waitspan --wait-ready 300
+      - name: Install the plugin and run its tests inside Koha
+        run: >-
+          ktd --name waitspan --shell --run
+          "cd /kohadevbox/koha && perl misc/devel/install_plugins.pl
+          && prove -I$PLUGIN -r $PLUGIN/t"
+      - name: Koha logs on failure
+        if: failure()
+        run: ktd --name waitspan --shell --run "tail -n 100 /var/log/koha/kohadev/plack-*error.log" || true

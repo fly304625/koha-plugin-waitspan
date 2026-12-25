@@ -1,0 +1,9 @@
+version = 1
+SPDX-PackageName = "Waitspan"
+SPDX-PackageDownloadLocation = "https://github.com/fly304625/koha-plugin-waitspan"
+
+[[annotations]]
+path = "**"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Serge and the Waitspan contributors"
+SPDX-License-Identifier = "GPL-3.0-or-later"
