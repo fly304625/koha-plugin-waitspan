@@ -7,4 +7,4 @@ cd "$(dirname "$0")/.."
 mapfile -t files < <(find Koha dev t -name '*.p[ml]' -o -name '*.t')
 perltidy --profile=.perltidyrc -b -bext=/ "${files[@]}"
 perlcritic --quiet --verbose '%f:%l %m (%p)\n' --profile .perlcriticrc "${files[@]}"
-prove t/unit
+prove -I. t/unit

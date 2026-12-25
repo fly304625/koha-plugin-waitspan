@@ -123,8 +123,8 @@ sub ahead_of {
     my ($self, $hold, $day) = @_;
     my $order    = $hold->{now} ? 'priority' : 'id';
     my @queueing = grep { !$_->{suspended} && _queueing($_, $day) } @{$self->{holds_of}{$hold->{biblio}} // []};
-    return [sort { $a->{$order} <=> $b->{$order} }
-        grep { defined $_->{$order} && (!defined $hold->{$order} || $_->{$order} < $hold->{$order}) } @queueing];
+    my @ahead = grep { defined $_->{$order} && (!defined $hold->{$order} || $_->{$order} < $hold->{$order}) } @queueing;
+    return [sort { $a->{$order} <=> $b->{$order} } @ahead];
 }
 
 =head2 first_demand( $biblio, $from, $to )
@@ -152,9 +152,9 @@ C<free>; C<age> is the number of days it has lasted.
 
 sub copies_on {
     my ($self, $biblio, $day) = @_;
-    return [map { $self->_copy_on($_, $day) }
-        grep { $_->{since} <= $day && (!defined $_->{until} || $_->{until} > $day) }
-            @{$self->{items_of}{$biblio} // []}];
+    my @items = @{$self->{items_of}{$biblio} // []};
+    my @there = grep { $_->{since} <= $day && (!defined $_->{until} || $_->{until} > $day) } @items;
+    return [map { $self->_copy_on($_, $day) } @there];
 }
 
 =head2 free_since( $itemnumber, $day )
