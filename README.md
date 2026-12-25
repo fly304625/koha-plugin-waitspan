@@ -1,5 +1,7 @@
 # Waitspan
 
+**English** · [Svenska](README.sv.md) · [Українська](README.uk.md)
+
 A Koha plugin that shows patrons how long they will probably wait for a hold,
 as a range such as "3-5 weeks". In development: there is no release, and it has
 been tried on invented data only.
@@ -70,6 +72,20 @@ with plain day numbers.
   `RESTPublicAnonymousRequests` are on.
 - No requests to other servers, and nothing is written to Koha's own tables.
 
+## Installation
+
+There is no release to download yet. To try the plugin, build the package from
+this repository with Node.js 22 or later:
+
+    cd frontend && npm ci && npm run build
+    scripts/build-kpz.sh  # run from the top directory, writes dist/waitspan-v0.0.1.kpz
+
+1. The Koha server needs Koha 24.11 or later and `enable_plugins` set to 1 in
+   `koha-conf.xml`.
+2. Upload the `.kpz` file on the plugin page of Koha administration.
+3. Restart Plack, so that Koha finds the plugin's API.
+4. Let `plugins_nightly.pl` run once. Until then patrons see nothing.
+
 ## Development
 
 Needs Node.js 22 or later and koha-testing-docker with this directory among its
@@ -90,6 +106,9 @@ one with more than 200 real patrons.
     perl dev/generate_history.pl --test-database --seed 2
     dev/backtest.sh       # how often was the real wait inside the range?
     dev/scenarios.sh      # all scenarios, reports in results/
+
+GitHub Actions runs the same checks, builds the `.kpz` and tests it inside Koha:
+the development version, the two newest stable series and the oldest supported one.
 
 ## Known limits
 
