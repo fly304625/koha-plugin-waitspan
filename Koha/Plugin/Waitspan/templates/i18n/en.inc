@@ -1,0 +1,21 @@
+[%# SPDX-License-Identifier: GPL-3.0-or-later %]
+[% txt = {
+    page_title => 'Waitspan settings',
+    saved => 'The settings are saved and apply now.',
+    not_saved => 'Nothing was saved. The number of past cases must be within these limits:',
+    where => 'Where patrons see the estimate',
+    show_record => 'Record page',
+    show_form => 'Page for placing a hold',
+    show_holds => "The patron's own holds",
+    queue => 'Hidden queue',
+    show_hidden_queue => 'Show the estimate even when the queue is hidden',
+    queue_hint => 'Applies when the system preference OPACShowHoldQueueDetails is set to show nothing. Patrons never see the length of the queue here, but a long wait lets them guess that it is long.',
+    data => 'Data',
+    min_cases => 'Past cases needed',
+    min_cases_hint => 'For every step (loan, return, hold shelf) and item type, from the past year. With fewer cases patrons see no estimate. A higher number gives fewer but steadier estimates.',
+    itemtypes => 'Item types without an estimate',
+    itemtypes_hint => 'Tick the types for which patrons should see no estimate.',
+    save => 'Save',
+    language => 'Language of this page',
+    change_language => 'Change language',
+} %]

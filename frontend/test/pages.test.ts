@@ -20,10 +20,10 @@ function json(data: unknown): void {
   answer = () => new Response(JSON.stringify(data));
 }
 
-function page(id: string, html: string, lang = 'en'): Document {
+function page(id: string, html: string, lang = 'en', on = 'record form holds'): Document {
   document.documentElement.lang = lang;
   document.body.id = id;
-  document.body.innerHTML = html; // eslint-disable-line no-restricted-properties -- fixed test markup
+  document.body.innerHTML = `${html}<script data-waitspan="${on}"></script>`; // eslint-disable-line no-restricted-properties -- fixed test markup
   return document;
 }
 
@@ -45,6 +45,12 @@ describe('record page', () => {
     json([]);
     await showEstimates(page('opac-detail', '<ul id="action"></ul>'));
     await showEstimates(page('opac-main', link));
+    expect(asked).toEqual([]);
+  });
+
+  it.each(['form holds', ''])('asks nothing when the library shows estimates only on "%s"', async (on) => {
+    json([]);
+    await showEstimates(page('opac-detail', link, 'en', on));
     expect(asked).toEqual([]);
   });
 

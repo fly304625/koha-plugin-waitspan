@@ -68,15 +68,16 @@ sub save {
     croak $error;
 }
 
-=head2 load
+=head2 load( $min_cases )
 
 C<< { model, calibration, day } >> of the last nightly run, or undef before the
-first one. The steps of an item type are read when they are asked for.
+first one. The steps of an item type are read when they are asked for, and
+those with fewer than C<$min_cases> cases count as unknown.
 
 =cut
 
 sub load {
-    my ($self) = @_;
+    my ($self, $min_cases) = @_;
     my $dbh = $self->{dbh};
     my ($day, $cancel_rate) = $dbh->selectrow_array("SELECT TO_DAYS(learnt_on), cancel_rate FROM $self->{summary}");
     return if !defined $day;
@@ -86,6 +87,7 @@ sub load {
         calibration => Koha::Plugin::Waitspan::Calibration->new($factors),
         model       => Koha::Plugin::Waitspan::Model->new({
             cancel_rate => $cancel_rate,
+            min_samples => $min_cases,
             records_of  => sub {
                 return $dbh->selectall_arrayref(
                     "SELECT days, onset, ended_early, cases FROM $self->{steps} WHERE step = ? AND itemtype = ?"

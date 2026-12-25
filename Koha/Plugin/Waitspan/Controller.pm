@@ -15,7 +15,8 @@ Koha::Plugin::Waitspan::Controller - the two routes the catalogue pages ask
 
 =head1 DESCRIPTION
 
-Read-only. Titles and holds without an estimate are left out of the answer. No
+Read-only. Titles and holds without an estimate are left out of the answer, and
+so is everything the library has switched off. No
 answer tells the length of the queue.
 
 =head1 METHODS
@@ -37,7 +38,9 @@ sub titles {
     return $c->render(status => 401, openapi => {error => 'Authentication required'})
         if !$user && !C4::Context->preference('RESTPublicAnonymousRequests');
 
-    my $forecast = Koha::Plugin::Waitspan->new->forecast;
+    my $plugin = Koha::Plugin::Waitspan->new;
+    return $c->_answer if !grep { $_ ne 'holds' } $plugin->pages;
+    my $forecast = $plugin->forecast;
     return $c->_answer(map { {biblio_id => 0 + $_, weeks => scalar $forecast->for_title($_)} }
             @{$c->every_param('biblio_id')});
 }
@@ -53,7 +56,9 @@ sub holds {
     my $c    = shift->openapi->valid_input or return;
     my $user = $c->stash('koha.user')
         or return $c->render(status => 401, openapi => {error => 'Authentication required'});
-    my $forecast = Koha::Plugin::Waitspan->new->forecast;
+    my $plugin = Koha::Plugin::Waitspan->new;
+    return $c->_answer if !grep { $_ eq 'holds' } $plugin->pages;
+    my $forecast = $plugin->forecast;
     return $c->_answer(
         map { {hold_id => $_->reserve_id, weeks => scalar $forecast->for_hold($_->reserve_id, $_->biblionumber)} }
             $user->holds->as_list);

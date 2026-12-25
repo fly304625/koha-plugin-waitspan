@@ -1,0 +1,96 @@
+[%# SPDX-License-Identifier: GPL-3.0-or-later %]
+[%# One language at a time: ui_lang is one of the codes in Languages.pm. %]
+[% PROCESS "$PLUGIN_DIR/templates/i18n/${ui_lang}.inc" %]
+[%# Koha mirrors its forms only when its own interface is right to left. Style attributes pass its content security policy, a style element does not. %]
+[% IF direction == 'rtl' %]
+    [% page_style  = 'style="text-align: right"' %]
+    [% label_style = 'style="float: right; margin: 0 0 0 1rem; text-align: left"' %]
+    [% hint_style  = 'style="margin: 0 11rem 0 0"' %]
+[% END %]
+[% BLOCK switch %]
+    <li>
+        <label for="[% name | html %]" [% label_style %]>[% txt.$name | html %]:</label>
+        <input type="checkbox" id="[% name | html %]" name="[% name | html %]" value="1"[% IF config.$name %] checked="checked"[% END %][% IF hint %] aria-describedby="[% name | html %]_hint"[% END %] />
+        [% IF hint %]<div class="hint" id="[% name | html %]_hint" [% hint_style %]>[% hint | html %]</div>[% END %]
+    </li>
+[% END %]
+[% BLOCK page %]
+    <div lang="[% ui_lang | html %]" dir="[% direction | html %]" [% page_style %]>
+    <h1>[% txt.page_title | html %]</h1>
+
+    <form method="get">
+        <input type="hidden" name="class" value="[% CLASS | html %]" />
+        <input type="hidden" name="method" value="[% METHOD | html %]" />
+        <p>
+            <label for="ui_lang">[% txt.language | html %]:</label>
+            <select id="ui_lang" name="ui_lang">
+                [% FOREACH language IN languages %]
+                    <option value="[% language.code | html %]" lang="[% language.code | html %]"[% IF language.code == ui_lang %] selected="selected"[% END %]>[% language.name | html %]</option>
+                [% END %]
+            </select>
+            <input type="submit" class="btn btn-default" value="[% txt.change_language | html %]" />
+        </p>
+    </form>
+
+    [% IF message == 'saved' %]
+        <div class="alert alert-info" role="status">[% txt.saved | html %]</div>
+    [% ELSIF message == 'not_saved' %]
+        <div class="alert alert-warning" role="alert">[% txt.not_saved | html %] [% limits.min | html %]-[% limits.max | html %].</div>
+    [% END %]
+
+    <form method="post">
+        <input type="hidden" name="class" value="[% CLASS | html %]" />
+        <input type="hidden" name="method" value="[% METHOD | html %]" />
+        <input type="hidden" name="op" value="cud-save" />
+        [% INCLUDE 'csrf-token.inc' %]
+
+        <fieldset class="rows">
+            <legend>[% txt.where | html %]</legend>
+            <ol>
+                [% FOREACH name IN ['show_record', 'show_form', 'show_holds'] %]
+                    [% INCLUDE switch %]
+                [% END %]
+            </ol>
+        </fieldset>
+
+        <fieldset class="rows">
+            <legend>[% txt.queue | html %]</legend>
+            <ol>
+                [% INCLUDE switch name='show_hidden_queue' hint=txt.queue_hint %]
+            </ol>
+        </fieldset>
+
+        <fieldset class="rows">
+            <legend>[% txt.data | html %]</legend>
+            <ol>
+                <li>
+                    <label for="min_cases" [% label_style %]>[% txt.min_cases | html %]:</label>
+                    <input type="number" id="min_cases" name="min_cases" min="[% limits.min | html %]" max="[% limits.max | html %]" required="required" value="[% config.min_cases | html %]" aria-describedby="min_cases_hint" />
+                    <div class="hint" id="min_cases_hint" [% hint_style %]>[% txt.min_cases_hint | html %]</div>
+                </li>
+            </ol>
+        </fieldset>
+
+        <fieldset class="rows">
+            <legend>[% txt.itemtypes | html %]</legend>
+            <p class="hint" [% page_style %]>[% txt.itemtypes_hint | html %]</p>
+            <ol>
+                [% FOREACH type IN itemtypes %]
+                    <li>
+                        <label for="excluded_[% loop.count | html %]" [% label_style %]>[% type.name | html %]:</label>
+                        <input type="checkbox" id="excluded_[% loop.count | html %]" name="excluded" value="[% type.code | html %]"[% UNLESS type.on %] checked="checked"[% END %] />
+                    </li>
+                [% END %]
+            </ol>
+        </fieldset>
+
+        <fieldset class="action">
+            <input type="submit" class="btn btn-primary" value="[% txt.save | html %]" />
+        </fieldset>
+    </form>
+    </div>
+[% END %]
+[%# INCLUDE keeps this page's variables away from the wrapper, which looks up Koha's stylesheets by its own names. %]
+[% WRAPPER "wrapper-staff-tool-plugin.inc" method="configure" plugin_title="Waitspan" %]
+    [% INCLUDE page %]
+[% END %]

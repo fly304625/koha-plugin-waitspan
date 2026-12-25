@@ -11,8 +11,26 @@ been tried on invented data only.
   patron picks one particular copy, an item type, an item group or a later start.
 - **Their own holds:** the rest of the wait, counted from today.
 
-The texts are in English, Swedish and Ukrainian. They follow the language of
-the catalogue page; other languages get English.
+The text follows the language of the catalogue page.
+
+## Languages
+
+English, Swedish and Ukrainian are the main languages. German, Spanish,
+French, Dutch, Polish, Portuguese (Brazil and Portugal), Finnish, Arabic,
+Persian, Hindi and Traditional Chinese are drafts that no native speaker has
+reviewed yet; Arabic and Persian are shown right to left. Every other language
+gets English.
+
+## Settings
+
+The settings page opens in the language of the staff interface. Another one can
+be chosen on the page and is remembered in a cookie in that browser. Libraries
+choose:
+
+- on which of the three pages patrons see the estimate;
+- whether they see it where `OPACShowHoldQueueDetails` hides the queue (yes by default);
+- how many past cases each step needs, from 30 (the default) to 1000;
+- item types that never get an estimate.
 
 Where there is nothing honest to say, nothing is shown: too little history, no
 copy that can be lent, a suspended hold, or a nightly run that has not worked
@@ -36,8 +54,9 @@ learnt with the queue and the copies as they are at that moment.
 6. `Storage` keeps the result in the plugin's own tables, and `Forecast`
    answers the page.
 
-With fewer than 30 past cases for a step there is no estimate. Only `History`
-knows Koha's circulation tables; steps 2 to 5 work with plain day numbers.
+With fewer than 30 past cases for a step (the library can ask for more) there is
+no estimate. Only `History` knows Koha's circulation tables; steps 2 to 5 work
+with plain day numbers.
 
 ## Privacy
 
@@ -83,4 +102,3 @@ one with more than 200 real patrons.
 - With several item types on one title only the most common one counts.
 - Circulation rules, closed days, hold groups and `decreaseLoanHighHolds` are
   not modelled.
-- There is no settings page yet.

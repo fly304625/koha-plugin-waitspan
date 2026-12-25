@@ -1,11 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { holdEstimates, titleEstimates } from './api';
-import { languageOf, textsFor, weeksText, type Language, type Weeks } from './texts';
+import { isRightToLeft, languageOf, textsFor, weeksText, type Language, type Weeks } from './texts';
 
-/** Adds the estimates to whichever of the three catalogue pages this is. */
+const PAGES = { record: recordPage, form: holdForm, holds: ownHolds };
+
+/** Adds the estimates to whichever catalogue page this is, if the library shows them there. */
 export async function showEstimates(page: Document): Promise<void> {
   const language = languageOf(page.documentElement.lang);
-  await Promise.all([recordPage(page, language), holdForm(page, language), ownHolds(page, language)]);
+  const switchedOn = page.querySelector<HTMLElement>('script[data-waitspan]')?.dataset['waitspan']?.split(' ') ?? [];
+  const shown = Object.entries(PAGES).filter(([name]) => switchedOn.includes(name));
+  await Promise.all(shown.map(([, show]) => show(page, language)));
 }
 
 /** Record page: under the link for placing a hold. No link, no estimate. */
@@ -77,7 +81,7 @@ function estimate(
   const name = page.createElement('span');
   name.className = 'label';
   name.textContent = textsFor(language)[label];
-  line.lang = language;
+  setLanguage(line, language);
   const value = page.createElement('span');
   value.style.whiteSpace = 'nowrap';
   value.textContent = weeksText(language, weeks);
@@ -85,10 +89,15 @@ function estimate(
   return line;
 }
 
+function setLanguage(element: HTMLElement, language: Language): void {
+  element.lang = language;
+  element.dir = isRightToLeft(language) ? 'rtl' : 'ltr';
+}
+
 function basis(page: Document, language: Language): HTMLElement {
   const hint = page.createElement('div');
   hint.className = 'hint';
-  hint.lang = language;
+  setLanguage(hint, language);
   hint.textContent = textsFor(language).basis;
   return hint;
 }

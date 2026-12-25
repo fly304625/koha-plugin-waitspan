@@ -18,6 +18,7 @@ use C4::Context;
 use C4::Reserves    qw(AddReserve);
 use Koha::DateUtils qw(dt_from_string);
 use Koha::Holds;
+use Mojo::JSON qw(encode_json);
 use Koha::Plugins;
 use t::lib::Mocks;
 use t::lib::TestBuilder;
@@ -26,6 +27,7 @@ plan skip_all => 'Koha plugins are not enabled' unless C4::Context->config('enab
 
 use Koha::Plugin::Waitspan;
 use Koha::Plugin::Waitspan::Calibration;
+use Koha::Plugin::Waitspan::Config;
 use Koha::Plugin::Waitspan::History;
 use Koha::Plugin::Waitspan::Model;
 
@@ -42,6 +44,9 @@ my $learnt = {
 };
 my $storage = Test::MockModule->new('Koha::Plugin::Waitspan::Storage');
 $storage->mock(load => sub { return $learnt });
+my %settings;
+my $plugin = Test::MockModule->new('Koha::Plugin::Waitspan');
+$plugin->mock(config => sub { return Koha::Plugin::Waitspan::Config->new({%settings}) });
 
 t::lib::Mocks::mock_preference(@{$_})
     for ['RESTPublicAPI', 1], ['RESTPublicAnonymousRequests', 1], ['OPACMaintenance', 0], ['RealTimeHoldsQueue', 0];
@@ -56,8 +61,14 @@ my @made;
 
 sub title {
     my (%item) = @_;
-    my $item = $builder->build_sample_item(
-        {library => $library->id, itype => $itemtype->id, dateaccessioned => '2020-01-01', %item});
+    my $biblio = $builder->build_sample_biblio({itemtype => $itemtype->id});
+    my $item   = $builder->build_sample_item({
+        biblionumber    => $biblio->biblionumber,
+        library         => $library->id,
+        itype           => $itemtype->id,
+        dateaccessioned => '2020-01-01',
+        %item
+    });
     push @made, $item;
     return $item->biblionumber;
 }
@@ -134,6 +145,33 @@ subtest 'own holds only' => sub {
         '' => [{hold_id => $mine, weeks => {low => 1, high => 2}}],
         'not suspended or later ones, not one type only, not on its way, not of others'
     )->header_is('Cache-Control' => 'no-store');
+};
+
+subtest 'the settings of the library are kept' => sub {
+    my $path = "/titles?biblio_id=$free";
+    my $tag  = sub { return Koha::Plugin::Waitspan->new->opac_js };
+    like($tag->(), qr/data-waitspan="record form holds"/, 'the script knows the pages');
+
+    %settings = (excluded => encode_json([$itemtype->id]));
+    get($path)->json_is('' => [], 'an excluded item type');
+    get('/holds', $session)->json_is('' => [], 'nor for own holds');
+
+    %settings = (show_record => 0, show_form => 0);
+    get($path)->json_is('' => [], 'both pages about titles are off');
+    get('/holds', $session)->json_has('/0', 'own holds are still on');
+    like($tag->(), qr/data-waitspan="holds"/, 'and the script knows');
+
+    %settings = (show_holds => 0);
+    get($path)->json_has('/0');
+    get('/holds', $session)->json_is('' => [], 'own holds are off');
+
+    %settings = (show_hidden_queue => 0);
+    t::lib::Mocks::mock_preference('OPACShowHoldQueueDetails', 'none');
+    get($path)->json_is('' => [], 'the queue is hidden, so is the estimate');
+    is($tag->(), q{}, 'and there is no script');
+    t::lib::Mocks::mock_preference('OPACShowHoldQueueDetails', 'holds');
+    get($path)->json_has('/0', 'the queue is shown, so is the estimate');
+    %settings = ();
 };
 
 subtest 'nothing is made up' => sub {

@@ -1,0 +1,21 @@
+[%# SPDX-License-Identifier: GPL-3.0-or-later %]
+[% txt = {
+    page_title => 'Inställningar för Waitspan',
+    saved => 'Inställningarna är sparade och gäller nu.',
+    not_saved => 'Inget sparades. Antalet tidigare fall måste ligga inom dessa gränser:',
+    where => 'Var låntagarna ser uppskattningen',
+    show_record => 'Postsidan',
+    show_form => 'Sidan där man reserverar',
+    show_holds => 'Låntagarens egna reservationer',
+    queue => 'Dold kö',
+    show_hidden_queue => 'Visa uppskattningen även när kön är dold',
+    queue_hint => 'Gäller när systeminställningen OPACShowHoldQueueDetails är satt att inte visa något. Låntagarna ser aldrig köns längd här, men en lång väntetid låter dem ana att den är lång.',
+    data => 'Data',
+    min_cases => 'Tidigare fall som krävs',
+    min_cases_hint => 'För varje steg (lån, återlämning, reservationshylla) och exemplartyp, från det senaste året. Med färre fall ser låntagarna ingen uppskattning. Ett högre tal ger färre men stabilare uppskattningar.',
+    itemtypes => 'Exemplartyper utan uppskattning',
+    itemtypes_hint => 'Kryssa för de typer där låntagarna inte ska se någon uppskattning.',
+    save => 'Spara',
+    language => 'Sidans språk',
+    change_language => 'Byt språk',
+} %]

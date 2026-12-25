@@ -53,6 +53,7 @@ is($learnt->{day}, $day, 'the day');
 is($learnt->{model}->samples('loans', 'BK')->count, 40,    'as many cases as were saved');
 is($learnt->{model}->samples('loans', 'RARE'),      undef, 'too few cases stay unknown');
 cmp_ok(abs($learnt->{model}->cancel_rate - $model->cancel_rate), '<', 1e-9, 'the share of cancelled holds');
+is($storage->load(41)->{model}->samples('loans', 'BK'), undef, 'the library may ask for more cases');
 is_deeply(
     $learnt->{calibration}->widen({idle => 1, ahead => 0, range => {low => 9, high => 9}}),
     {low => 4, high => 19},

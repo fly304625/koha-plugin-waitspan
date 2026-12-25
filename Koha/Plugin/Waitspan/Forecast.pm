@@ -21,11 +21,11 @@ Koha::Plugin::Waitspan::Forecast - the wait for a hold, from today
 Joins what the nightly run has learnt with the queue and the copies as they
 are at this moment. Every answer is C<{ low, high }> in whole weeks, or undef
 where there is nothing honest to say: too little history, no copy that can be
-lent, or a nightly run that has not worked for C<MAX_AGE> days.
+lent, an item type the library has excluded, or a nightly run that has not worked for C<MAX_AGE> days.
 
 =head1 METHODS
 
-=head2 new( { dbh, learnt } )
+=head2 new( { dbh, learnt, config } )
 
 C<learnt> comes from C<Storage-E<gt>load> and may be undef.
 
@@ -33,7 +33,7 @@ C<learnt> comes from C<Storage-E<gt>load> and may be undef.
 
 sub new {
     my ($class, $params) = @_;
-    my $self = bless {dbh => $params->{dbh}, timeline => {}}, $class;
+    my $self = bless {dbh => $params->{dbh}, config => $params->{config}, timeline => {}}, $class;
     $self->{today} = Koha::Plugin::Waitspan::History->new({dbh => $params->{dbh}})->today;
     my $learnt = $params->{learnt};
     if ($learnt && $self->{today} - $learnt->{day} <= MAX_AGE) {
@@ -73,9 +73,10 @@ sub for_hold {
 sub _weeks {
     my ($self, $hold) = @_;
     return if !$self->{estimator};
-    my $situation = $self->_timeline($hold->{biblio})->situation($hold, $self->{today})    // return;
-    my $range     = $self->{estimator}->estimate({%{$situation}, seed => $hold->{biblio}}) // return;
-    my $honest    = $self->{calibration}
+    my $situation = $self->_timeline($hold->{biblio})->situation($hold, $self->{today}) // return;
+    return if $self->{config}->excludes($situation->{itemtype});
+    my $range  = $self->{estimator}->estimate({%{$situation}, seed => $hold->{biblio}}) // return;
+    my $honest = $self->{calibration}
         ->widen({range => $range, idle => $range->{idle}, ahead => scalar @{$situation->{ahead}}});
     return $honest && Koha::Plugin::Waitspan::Estimator::in_weeks($honest);
 }
