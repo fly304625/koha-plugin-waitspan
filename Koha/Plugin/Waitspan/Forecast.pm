@@ -20,7 +20,7 @@ Koha::Plugin::Waitspan::Forecast - the wait for a hold, from today
 
 Joins what the nightly run has learnt with the queue and the copies as they
 are at this moment. Every answer is C<{ low, high }> in whole weeks, or undef
-where there is nothing honest to say: too little history, no copy that can be
+where no estimate is possible: too little history, no copy that can be
 lent, an item type the library has excluded, or a nightly run that has not worked for C<MAX_AGE> days.
 
 =head1 METHODS
@@ -75,10 +75,10 @@ sub _weeks {
     return if !$self->{estimator};
     my $situation = $self->_timeline($hold->{biblio})->situation($hold, $self->{today}) // return;
     return if $self->{config}->excludes($situation->{itemtype});
-    my $range  = $self->{estimator}->estimate({%{$situation}, seed => $hold->{biblio}}) // return;
-    my $honest = $self->{calibration}
+    my $range   = $self->{estimator}->estimate({%{$situation}, seed => $hold->{biblio}}) // return;
+    my $widened = $self->{calibration}
         ->widen({range => $range, idle => $range->{idle}, ahead => scalar @{$situation->{ahead}}});
-    return $honest && Koha::Plugin::Waitspan::Estimator::in_weeks($honest);
+    return $widened && Koha::Plugin::Waitspan::Estimator::in_weeks($widened);
 }
 
 sub _timeline {

@@ -31,9 +31,9 @@ på sidan, och valet sparas i en kaka i den webbläsaren. Biblioteket väljer:
 - hur många tidigare fall varje steg kräver, från 30 (standard) till 1000;
 - exemplartyper som aldrig får någon uppskattning.
 
-Där det inte finns något ärligt att säga visas ingenting: för lite historik,
-inget exemplar som kan lånas ut, en pausad reservation eller en nattlig körning
-som inte har fungerat på 30 dagar.
+Ingen uppskattning visas när historiken är för liten, när inget exemplar kan
+lånas ut, när reservationen är pausad eller när den nattliga körningen inte har
+fungerat på 30 dagar.
 
 ## Så fungerar det
 
@@ -95,7 +95,7 @@ Inne i containern:
     prove -I<this directory> <this directory>/t/db_dependent
     perl misc/cronjobs/plugins_nightly.pl
 
-Generatorn skriver en påhittad historik till databasen och vägrar köra på en
+Generatorn fyller en testdatabas med lån och reservationer. Den vägrar köra på en
 databas med fler än 200 riktiga låntagare.
 
     perl dev/generate_history.pl --test-database --seed 2

@@ -4,7 +4,7 @@
 #
 # Runs inside koha-testing-docker: the two routes as Koha serves them. Who gets
 # an answer, about which holds, and what the answer gives away. What the
-# nightly run would have learnt is made up here, so the plugin's tables are
+# nightly run would have learnt is set here, so the plugin's tables are
 # left alone. No transaction: Koha's session store commits, so the test removes
 # what it made itself.
 
@@ -174,7 +174,7 @@ subtest 'the settings of the library are kept' => sub {
     %settings = ();
 };
 
-subtest 'nothing is made up' => sub {
+subtest 'no estimate without recent data' => sub {
     local $learnt->{day} = $today - 31;
     get("/titles?biblio_id=$free")->status_is(200)->json_is('' => [], 'the nightly run has not worked for a month');
     $learnt = undef;

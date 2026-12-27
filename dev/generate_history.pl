@@ -2,7 +2,7 @@
 
 # SPDX-License-Identifier: GPL-3.0-or-later
 #
-# Fills a TEST Koha database with an invented history of loans and holds.
+# Fills a TEST Koha database with a generated history of loans and holds.
 # Removes what an earlier run of this script created, touches nothing else.
 
 use Modern::Perl;

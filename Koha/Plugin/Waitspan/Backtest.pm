@@ -15,7 +15,7 @@ Koha::Plugin::Waitspan::Backtest - estimates past holds as if it were the day th
 
 =head1 DESCRIPTION
 
-The honesty check: what would the estimate have been, and what happened then?
+Compares what the estimate would have been with what happened then.
 The nightly run learns from it how far to widen the ranges.
 
 =head1 METHODS

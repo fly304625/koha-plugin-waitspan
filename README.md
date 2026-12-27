@@ -31,9 +31,8 @@ choose:
 - how many past cases each step needs, from 30 (the default) to 1000;
 - item types that never get an estimate.
 
-Where there is nothing honest to say, nothing is shown: too little history, no
-copy that can be lent, a suspended hold, or a nightly run that has not worked
-for 30 days.
+No estimate is shown when there is too little history, when no copy can be lent,
+when the hold is suspended, or when the nightly run has not worked for 30 days.
 
 ## How it works
 
@@ -96,8 +95,8 @@ Inside the container:
     prove -I<this directory> <this directory>/t/db_dependent
     perl misc/cronjobs/plugins_nightly.pl
 
-The generator writes an invented history to the database and refuses to run on
-one with more than 200 real patrons.
+The generator fills a test database with loans and holds. It refuses to run on a
+database with more than 200 real patrons.
 
     perl dev/generate_history.pl --test-database --seed 2
     dev/backtest.sh       # how often was the real wait inside the range?

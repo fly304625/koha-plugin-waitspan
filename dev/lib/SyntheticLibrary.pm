@@ -15,16 +15,16 @@ use constant {
 
 =head1 NAME
 
-SyntheticLibrary - an invented library, played day by day (test data only)
+SyntheticLibrary - a library simulated day by day, for test data
 
 =head1 DESCRIPTION
 
 Produces loans and holds for a test database. It is written on its own terms
-and shares no code or assumptions with the estimator. The behaviour is made
-up, not measured: early, late and renewed loans, slow and quick titles,
-bestsellers, extra copies bought when the queue grows, lost copies, transport
-between libraries, uncollected, cancelled and suspended holds, item-level
-holds, Sundays closed and longer loans in summer.
+and shares no code or assumptions with the estimator. It simulates early, late
+and renewed loans, slow and quick titles, bestsellers, extra copies bought when
+the queue grows, lost copies, transport between libraries, uncollected,
+cancelled and suspended holds, item-level holds, Sundays closed and longer
+loans in summer.
 
 =head1 METHODS
 
