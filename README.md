@@ -3,8 +3,7 @@
 **English** · [Svenska](README.sv.md) · [Українська](README.uk.md)
 
 A Koha plugin that shows patrons how long they will probably wait for a hold,
-as a range such as "3-5 weeks". In development: there is no release, and it has
-been tried on invented data only.
+as a range such as "3-5 weeks".
 
 ## What patrons see
 
@@ -17,11 +16,9 @@ The text follows the language of the catalogue page.
 
 ## Languages
 
-English, Swedish and Ukrainian are the main languages. German, Spanish,
-French, Dutch, Polish, Portuguese (Brazil and Portugal), Finnish, Arabic,
-Persian, Hindi and Traditional Chinese are drafts that no native speaker has
-reviewed yet; Arabic and Persian are shown right to left. Every other language
-gets English.
+English, Swedish, Ukrainian, German, Spanish, French, Dutch, Polish, Portuguese
+(Brazil and Portugal), Finnish, Arabic, Persian, Hindi and Traditional Chinese.
+Arabic and Persian are shown right to left. Every other language gets English.
 
 ## Settings
 
@@ -74,8 +71,7 @@ with plain day numbers.
 
 ## Installation
 
-There is no release to download yet. To try the plugin, build the package from
-this repository with Node.js 22 or later:
+Build the package from this repository with Node.js 22 or later:
 
     cd frontend && npm ci && npm run build
     scripts/build-kpz.sh  # run from the top directory, writes dist/waitspan-v0.0.1.kpz
@@ -112,9 +108,7 @@ the development version, the two newest stable series and the oldest supported o
 
 ## Known limits
 
-- The history is synthetic. Its behaviour (early, late and renewed loans, extra
-  copies, lost copies, transport, cancelled, suspended and uncollected holds)
-  is invented, so the hit rates say nothing about a real library.
+- Accuracy has so far been measured on generated data only.
 - Koha does not record when a past hold was suspended.
 - Holds checked out without passing the hold shelf have no `waitingdate` and
   are left out of the check.

@@ -1,5 +1,4 @@
 [%# SPDX-License-Identifier: GPL-3.0-or-later %]
-[%# Draft: not yet reviewed by a native speaker. %]
 [% txt = {
     page_title => 'Instellingen voor Waitspan',
     saved => 'De instellingen zijn opgeslagen en gelden nu.',

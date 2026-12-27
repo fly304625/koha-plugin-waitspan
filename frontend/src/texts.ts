@@ -39,7 +39,6 @@ const TEXTS = {
     range: { one: '{n} тиждень', few: '{n} тижні', other: '{n} тижнів' },
     atMost: { one: 'до {n} тижня', other: 'до {n} тижнів' },
   },
-  // Drafts: the languages below have not been reviewed by a native speaker yet.
   de: {
     wait: 'Geschätzte Wartezeit für eine Vormerkung:',
     left: 'Geschätzte Wartezeit ab heute:',

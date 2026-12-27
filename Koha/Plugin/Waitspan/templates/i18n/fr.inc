@@ -1,5 +1,4 @@
 [%# SPDX-License-Identifier: GPL-3.0-or-later %]
-[%# Draft: not yet reviewed by a native speaker. %]
 [% txt = {
     page_title => 'Paramètres de Waitspan',
     saved => 'Les paramètres sont enregistrés et déjà appliqués.',

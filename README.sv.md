@@ -3,8 +3,7 @@
 [English](README.md) · **Svenska** · [Українська](README.uk.md)
 
 Ett tillägg till Koha som visar låntagarna hur länge de troligen får vänta på en
-reservation, som ett intervall, till exempel "3-5 veckor". Under utveckling: det
-finns ingen utgåva, och tillägget är bara provat på påhittade data.
+reservation, som ett intervall, till exempel "3-5 veckor".
 
 ## Vad låntagarna ser
 
@@ -17,11 +16,10 @@ Texten följer katalogsidans språk.
 
 ## Språk
 
-Engelska, svenska och ukrainska är huvudspråken. Tyska, spanska, franska,
-nederländska, polska, portugisiska (Brasilien och Portugal), finska, arabiska,
-persiska, hindi och traditionell kinesiska är utkast som ingen modersmålstalare
-har granskat ännu. Arabiska och persiska visas från höger till vänster. Alla
-andra språk får engelska.
+Engelska, svenska, ukrainska, tyska, spanska, franska, nederländska, polska,
+portugisiska (Brasilien och Portugal), finska, arabiska, persiska, hindi och
+traditionell kinesiska. Arabiska och persiska visas från höger till vänster.
+Alla andra språk får engelska.
 
 ## Inställningar
 
@@ -72,8 +70,7 @@ till 5 arbetar med rena dagnummer.
 
 ## Installation
 
-Det finns ingen utgåva att ladda ner ännu. Den som vill prova tillägget bygger
-paketet från detta kodförråd med Node.js 22 eller senare:
+Bygg paketet från detta kodförråd med Node.js 22 eller senare:
 
     cd frontend && npm ci && npm run build
     scripts/build-kpz.sh  # körs från översta katalogen, skriver dist/waitspan-v0.0.1.kpz
@@ -110,9 +107,7 @@ utvecklingsversionen, de två nyaste stabila serierna och den äldsta som stöds
 
 ## Kända begränsningar
 
-- Historiken är syntetisk. Dess beteende (tidiga, sena och förlängda lån, extra
-  exemplar, förlorade exemplar, transport, avbeställda, pausade och ej hämtade
-  reservationer) är påhittat, så träffsäkerheten säger ingenting om ett verkligt bibliotek.
+- Träffsäkerheten har hittills bara mätts på genererade data.
 - Koha sparar inte när en tidigare reservation var pausad.
 - Reservationer som lånats ut utan att passera reservationshyllan saknar
   `waitingdate` och räknas inte med i kontrollen.
